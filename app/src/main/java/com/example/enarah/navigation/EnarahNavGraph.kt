@@ -3,29 +3,24 @@ package com.example.enarah.navigation
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.*
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
-import com.example.enarah.data.SampleData
 import com.example.enarah.ui.screens.*
+import com.example.enarah.ui.viewmodel.AppViewModelProvider
+import com.example.enarah.ui.viewmodel.SCHOOL_ID_ARG
+import com.example.enarah.ui.viewmodel.SearchViewModel
 
+// The NavGraph only connects the routes. Screen data and logic are in the ViewModels,
+// and the data is saved in the Room database (see data/local).
 @Composable
 fun EnarahNavGraph(navController: NavHostController) {
-    var userName by remember { mutableStateOf("") }
-    var userCity by remember { mutableStateOf("") }
-    var searchQuery by remember { mutableStateOf("") }
-    var filterCity by remember { mutableStateOf("Dammam") }
-    var filterLevel by remember { mutableStateOf("Level 2") }
-    var filterType by remember { mutableStateOf("Any") }
-    var schoolsState by remember { mutableStateOf(SampleData.schools) }
-
-    val toggleFavorite: (String) -> Unit = { schoolId ->
-        schoolsState = schoolsState.map {
-            if (it.id == schoolId) it.copy(isFavorite = !it.isFavorite) else it
-        }
-    }
+    // Shared by Home, Search Schools, Filters, Search Results, Autism Level Guide and Profile,
+    // because they all read or change the same search text and filters.
+    val searchViewModel: SearchViewModel = viewModel(factory = AppViewModelProvider.Factory)
 
     val safeNavigateBack: () -> Unit = {
         val popped = navController.popBackStack()
@@ -45,6 +40,12 @@ fun EnarahNavGraph(navController: NavHostController) {
             restoreState = false
         }
     }
+
+    val openSchoolDetails: (String) -> Unit = { id ->
+        navController.navigate(ScreenRoutes.SchoolDetails.createRoute(id))
+    }
+
+    val schoolIdArgument = listOf(navArgument(SCHOOL_ID_ARG) { type = NavType.StringType })
 
     NavHost(
         navController = navController,
@@ -75,20 +76,16 @@ fun EnarahNavGraph(navController: NavHostController) {
         }
     ) {
         composable(ScreenRoutes.Welcome.route) {
-            WelcomeScreen(
+            WelcomeRoute(
                 onGetStarted = { navController.navigate(ScreenRoutes.ProfileSetup.route) }
             )
         }
 
         composable(ScreenRoutes.ProfileSetup.route) {
-            ProfileSetupScreen(
-                initialName = userName,
-                initialCity = userCity,
+            ProfileSetupRoute(
                 onBack = safeNavigateBack,
-                onSaveProfile = { name, city ->
-                    userName = name
-                    userCity = city
-                    if (city.isNotBlank()) filterCity = city
+                onProfileSaved = { profile ->
+                    searchViewModel.usePreferredCity(profile.city)
                     navController.navigate(ScreenRoutes.Home.route) {
                         popUpTo(ScreenRoutes.Welcome.route) { inclusive = true }
                         launchSingleTop = true
@@ -98,33 +95,21 @@ fun EnarahNavGraph(navController: NavHostController) {
         }
 
         composable(ScreenRoutes.Home.route) {
-            HomeScreen(
-                userName = userName,
-                schools = schoolsState,
+            HomeRoute(
                 onNavigate = navigateToTab,
                 onEditProfile = { navController.navigate(ScreenRoutes.ProfileSetup.route) },
                 onQuickLevelSelect = { level ->
-                    filterLevel = level
+                    searchViewModel.selectLevel(level)
                     navController.navigate(ScreenRoutes.SearchResults.route)
                 },
                 onOpenLevelsGuide = { navController.navigate(ScreenRoutes.AutismLevelGuide.route) },
-                onOpenSchoolDetails = { id ->
-                    navController.navigate(ScreenRoutes.SchoolDetails.createRoute(id))
-                },
-                onToggleFavorite = toggleFavorite
+                onOpenSchoolDetails = openSchoolDetails
             )
         }
 
         composable(ScreenRoutes.SearchSchools.route) {
-            SearchSchoolsScreen(
-                query = searchQuery,
-                selectedCity = filterCity,
-                selectedLevel = filterLevel,
-                selectedType = filterType,
-                onQueryChange = { searchQuery = it },
-                onClearCity = { filterCity = "Any" },
-                onClearLevel = { filterLevel = "Any" },
-                onClearType = { filterType = "Any" },
+            SearchSchoolsRoute(
+                viewModel = searchViewModel,
                 onBack = safeNavigateBack,
                 onEditFilters = { navController.navigate(ScreenRoutes.Filters.route) },
                 onSearchSubmit = { navController.navigate(ScreenRoutes.SearchResults.route) },
@@ -133,79 +118,49 @@ fun EnarahNavGraph(navController: NavHostController) {
         }
 
         composable(ScreenRoutes.Filters.route) {
-            FiltersScreen(
-                initialCity = filterCity,
-                initialLevel = filterLevel,
-                initialType = filterType,
+            FiltersRoute(
+                viewModel = searchViewModel,
                 onBack = safeNavigateBack,
-                onApplyFilters = { city, level, type ->
-                    filterCity = city
-                    filterLevel = level
-                    filterType = type
-                    safeNavigateBack()
-                }
+                onFiltersApplied = safeNavigateBack
             )
         }
 
         composable(ScreenRoutes.SearchResults.route) {
-            SearchResultsScreen(
-                schools = schoolsState,
-                query = searchQuery,
-                selectedCity = filterCity,
-                selectedLevel = filterLevel,
-                selectedType = filterType,
-                onClearCity = { filterCity = "Any" },
-                onClearLevel = { filterLevel = "Any" },
-                onClearType = { filterType = "Any" },
+            SearchResultsRoute(
+                viewModel = searchViewModel,
                 onBack = safeNavigateBack,
                 onModifyFilters = { navController.navigate(ScreenRoutes.Filters.route) },
-                onClearFilters = {
-                    searchQuery = ""
-                    filterCity = "Any"
-                    filterLevel = "Any"
-                    filterType = "Any"
-                },
-                onOpenSchoolDetails = { id ->
-                    navController.navigate(ScreenRoutes.SchoolDetails.createRoute(id))
-                },
-                onToggleFavorite = toggleFavorite,
+                onOpenSchoolDetails = openSchoolDetails,
                 onNavigate = navigateToTab
             )
         }
 
         composable(
             route = ScreenRoutes.SchoolDetails.route,
-            arguments = listOf(navArgument("schoolId") { type = NavType.StringType })
-        ) { backStackEntry ->
-            val schoolId = backStackEntry.arguments?.getString("schoolId") ?: "al_noor"
-            val school = schoolsState.find { it.id == schoolId } ?: SampleData.getSchoolById(schoolId)
-            SchoolDetailsScreen(
-                school = school,
+            arguments = schoolIdArgument
+        ) {
+            SchoolDetailsRoute(
                 onBack = safeNavigateBack,
-                onToggleFavorite = { toggleFavorite(school.id) },
-                onViewOnMap = {
-                    navController.navigate(ScreenRoutes.SchoolLocation.createRoute(school.id))
+                onViewOnMap = { id ->
+                    navController.navigate(ScreenRoutes.SchoolLocation.createRoute(id))
                 },
-                onViewAllServices = {
-                    navController.navigate(ScreenRoutes.ServicesSpecialists.createRoute(school.id))
+                onViewAllServices = { id ->
+                    navController.navigate(ScreenRoutes.ServicesSpecialists.createRoute(id))
                 },
-                onOpenReviews = {
-                    navController.navigate(ScreenRoutes.Reviews.createRoute(school.id))
+                onOpenReviews = { id ->
+                    navController.navigate(ScreenRoutes.Reviews.createRoute(id))
                 },
-                onContactSchool = {
-                    navController.navigate(ScreenRoutes.ContactSchool.createRoute(school.id))
+                onContactSchool = { id ->
+                    navController.navigate(ScreenRoutes.ContactSchool.createRoute(id))
                 }
             )
         }
 
         composable(
             route = ScreenRoutes.Reviews.route,
-            arguments = listOf(navArgument("schoolId") { type = NavType.StringType })
-        ) { backStackEntry ->
-            val schoolId = backStackEntry.arguments?.getString("schoolId") ?: "al_noor"
-            val school = SampleData.getSchoolById(schoolId)
-            ReviewsScreen(
-                school = school,
+            arguments = schoolIdArgument
+        ) {
+            ReviewsRoute(
                 onBack = safeNavigateBack,
                 onNavigate = navigateToTab
             )
@@ -213,12 +168,9 @@ fun EnarahNavGraph(navController: NavHostController) {
 
         composable(
             route = ScreenRoutes.ServicesSpecialists.route,
-            arguments = listOf(navArgument("schoolId") { type = NavType.StringType })
-        ) { backStackEntry ->
-            val schoolId = backStackEntry.arguments?.getString("schoolId") ?: "al_noor"
-            val school = SampleData.getSchoolById(schoolId)
-            ServicesSpecialistsScreen(
-                school = school,
+            arguments = schoolIdArgument
+        ) {
+            ServicesSpecialistsRoute(
                 onBack = safeNavigateBack,
                 onNavigate = navigateToTab
             )
@@ -226,46 +178,37 @@ fun EnarahNavGraph(navController: NavHostController) {
 
         composable(
             route = ScreenRoutes.ContactSchool.route,
-            arguments = listOf(navArgument("schoolId") { type = NavType.StringType })
-        ) { backStackEntry ->
-            val schoolId = backStackEntry.arguments?.getString("schoolId") ?: "al_noor"
-            val school = SampleData.getSchoolById(schoolId)
-            ContactSchoolScreen(
-                school = school,
+            arguments = schoolIdArgument
+        ) {
+            ContactSchoolRoute(
                 onBack = safeNavigateBack,
                 onNavigate = navigateToTab
             )
         }
+
         composable(
             route = ScreenRoutes.SchoolLocation.route,
-            arguments = listOf(navArgument("schoolId") { type = NavType.StringType })
-        ) { backStackEntry ->
-            val schoolId = backStackEntry.arguments?.getString("schoolId") ?: "al_noor"
-            val school = SampleData.getSchoolById(schoolId)
-            SchoolLocationScreen(
-                school = school,
+            arguments = schoolIdArgument
+        ) {
+            SchoolLocationRoute(
                 onBack = safeNavigateBack,
                 onNavigate = navigateToTab
             )
         }
 
         composable(ScreenRoutes.Favorites.route) {
-            FavoritesScreen(
-                favoriteSchools = schoolsState.filter { it.isFavorite },
-                onRemoveFavorite = toggleFavorite,
-                onOpenSchoolDetails = { id ->
-                    navController.navigate(ScreenRoutes.SchoolDetails.createRoute(id))
-                },
+            FavoritesRoute(
+                onOpenSchoolDetails = openSchoolDetails,
                 onExploreSchools = { navigateToTab(ScreenRoutes.SearchSchools.route) },
                 onNavigate = navigateToTab
             )
         }
 
         composable(ScreenRoutes.AutismLevelGuide.route) {
-            AutismLevelGuideScreen(
+            AutismLevelGuideRoute(
                 onBack = safeNavigateBack,
                 onFindSchoolsForLevel = { level ->
-                    filterLevel = level
+                    searchViewModel.selectLevel(level)
                     navController.navigate(ScreenRoutes.SearchResults.route)
                 },
                 onNavigate = navigateToTab
@@ -275,19 +218,14 @@ fun EnarahNavGraph(navController: NavHostController) {
         composable(
             route = ScreenRoutes.Map.route,
             arguments = listOf(
-                navArgument("schoolId") {
+                navArgument(SCHOOL_ID_ARG) {
                     type = NavType.StringType
                     defaultValue = ""
                 }
             )
-        ) { backStackEntry ->
-            val initialSchoolId = backStackEntry.arguments?.getString("schoolId") ?: ""
-            MapScreen(
-                schools = schoolsState,
-                initialSchoolId = initialSchoolId,
-                onOpenSchoolDetails = { id ->
-                    navController.navigate(ScreenRoutes.SchoolDetails.createRoute(id))
-                },
+        ) {
+            MapRoute(
+                onOpenSchoolDetails = openSchoolDetails,
                 onNavigate = navigateToTab
             )
         }

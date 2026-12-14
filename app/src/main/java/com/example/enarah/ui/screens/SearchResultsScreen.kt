@@ -10,19 +10,62 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.enarah.R
 import com.example.enarah.data.SampleData
 import com.example.enarah.data.School
 import com.example.enarah.ui.components.*
 import com.example.enarah.ui.theme.*
+import com.example.enarah.ui.viewmodel.ANY_OPTION
+import com.example.enarah.ui.viewmodel.SearchViewModel
 
+// Route: uses the shared SearchViewModel. The filtering is done in the ViewModel, not in the screen.
+@Composable
+fun SearchResultsRoute(
+    viewModel: SearchViewModel,
+    onBack: () -> Unit,
+    onModifyFilters: () -> Unit,
+    onOpenSchoolDetails: (String) -> Unit,
+    onNavigate: (String) -> Unit
+) {
+    val filters by viewModel.filters.collectAsStateWithLifecycle()
+    val results by viewModel.results.collectAsStateWithLifecycle()
+
+    val loadedResults = results
+    if (loadedResults == null) {
+        EnarahLoading()
+        return
+    }
+
+    SearchResultsScreen(
+        schools = loadedResults,
+        query = filters.query,
+        selectedCity = filters.city,
+        selectedLevel = filters.level,
+        selectedType = filters.type,
+        onClearCity = viewModel::clearCity,
+        onClearLevel = viewModel::clearLevel,
+        onClearType = viewModel::clearType,
+        onBack = onBack,
+        onModifyFilters = onModifyFilters,
+        onClearFilters = viewModel::clearAllFilters,
+        onOpenSchoolDetails = onOpenSchoolDetails,
+        onToggleFavorite = viewModel::toggleFavorite,
+        onNavigate = onNavigate
+    )
+}
+
+// Screen: shows the results it receives (already filtered) and sends events through callbacks.
 @Composable
 fun SearchResultsScreen(
     schools: List<School>,
@@ -40,17 +83,12 @@ fun SearchResultsScreen(
     onToggleFavorite: (String) -> Unit,
     onNavigate: (String) -> Unit
 ) {
-    val filtered = schools.filter { school ->
-        val matchesName = query.isBlank() || school.name.contains(query, ignoreCase = true)
-        val matchesCity = selectedCity == "Any" || school.city.equals(selectedCity, ignoreCase = true)
-        val matchesLevel = selectedLevel == "Any" || school.levels.contains(selectedLevel)
-        val matchesType = selectedType == "Any" || school.type.equals(selectedType, ignoreCase = true)
-        matchesName && matchesCity && matchesLevel && matchesType
-    }
+    // The list is already filtered by SearchViewModel (search text + city + level + type).
+    val filtered = schools
 
     Scaffold(
         containerColor = BackgroundLight,
-        topBar = { EnarahTopBar(title = "Search results", onBack = onBack) },
+        topBar = { EnarahTopBar(title = stringResource(R.string.results_title), onBack = onBack) },
         bottomBar = { EnarahBottomNavBar(currentRoute = "", onNavigate = onNavigate) }
     ) { padding ->
         Column(
@@ -60,9 +98,9 @@ fun SearchResultsScreen(
                 .fillMaxSize()
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (selectedLevel != "Any") RemovableFilterChip(selectedLevel, onClearLevel)
-                if (selectedCity != "Any") RemovableFilterChip(selectedCity, onClearCity)
-                if (selectedType != "Any") RemovableFilterChip(selectedType, onClearType)
+                if (selectedLevel != ANY_OPTION) RemovableFilterChip(optionLabel(selectedLevel), onClearLevel)
+                if (selectedCity != ANY_OPTION) RemovableFilterChip(optionLabel(selectedCity), onClearCity)
+                if (selectedType != ANY_OPTION) RemovableFilterChip(optionLabel(selectedType), onClearType)
             }
 
             Spacer(modifier = Modifier.height(14.dp))
@@ -81,18 +119,18 @@ fun SearchResultsScreen(
                         modifier = Modifier.size(56.dp)
                     )
                     Spacer(modifier = Modifier.height(12.dp))
-                    Text("No schools found", style = MaterialTheme.typography.headlineMedium, color = TextPrimary)
+                    Text(stringResource(R.string.results_empty_title), style = MaterialTheme.typography.headlineMedium, color = TextPrimary)
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "We couldn't find a school that matches these filters.\nTry another level or school type.",
+                        text = stringResource(R.string.results_empty_message),
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary,
                         textAlign = TextAlign.Center
                     )
                     Spacer(modifier = Modifier.height(24.dp))
-                    EnarahPrimaryButton(text = "Modify Filters", onClick = onModifyFilters)
+                    EnarahPrimaryButton(text = stringResource(R.string.results_modify_filters), onClick = onModifyFilters)
                     TextButton(onClick = onClearFilters) {
-                        Text("Clear Filters", color = TealPrimary, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.results_clear_filters), color = TealPrimary, fontWeight = FontWeight.SemiBold)
                     }
                 }
             } else {
@@ -101,9 +139,9 @@ fun SearchResultsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("${filtered.size} schools found", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text(stringResource(R.string.results_count, filtered.size), fontWeight = FontWeight.Bold, fontSize = 15.sp)
                     TextButton(onClick = onModifyFilters) {
-                        Text("Modify", color = TealPrimary, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.results_modify), color = TealPrimary, fontWeight = FontWeight.SemiBold)
                     }
                 }
 
@@ -137,7 +175,7 @@ private fun RemovableFilterChip(text: String, onRemove: () -> Unit) {
         ) {
             Text(text, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
             Spacer(modifier = Modifier.width(6.dp))
-            Icon(Icons.Default.Close, contentDescription = "Remove", tint = Color.White, modifier = Modifier.size(14.dp))
+            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.cd_remove_filter), tint = Color.White, modifier = Modifier.size(14.dp))
         }
     }
 }

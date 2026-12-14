@@ -17,21 +17,59 @@ import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.enarah.R
 import com.example.enarah.data.SampleData
 import com.example.enarah.data.School
+import com.example.enarah.ui.components.EnarahLoading
 import com.example.enarah.ui.components.EnarahMiniLogo
 import com.example.enarah.ui.components.LevelBadge
 import com.example.enarah.ui.theme.*
+import com.example.enarah.ui.viewmodel.AppViewModelProvider
+import com.example.enarah.ui.viewmodel.SchoolViewModel
 
+// Route: reads the school (by the schoolId in the route) from the ViewModel and passes events to it.
+@Composable
+fun SchoolDetailsRoute(
+    onBack: () -> Unit,
+    onViewOnMap: (String) -> Unit,
+    onViewAllServices: (String) -> Unit,
+    onOpenReviews: (String) -> Unit,
+    onContactSchool: (String) -> Unit,
+    viewModel: SchoolViewModel = viewModel(factory = AppViewModelProvider.Factory)
+) {
+    val school by viewModel.school.collectAsStateWithLifecycle()
+
+    val loadedSchool = school
+    if (loadedSchool == null) {
+        EnarahLoading()
+        return
+    }
+
+    SchoolDetailsScreen(
+        school = loadedSchool,
+        onBack = onBack,
+        onToggleFavorite = viewModel::toggleFavorite,
+        onViewOnMap = { onViewOnMap(loadedSchool.id) },
+        onViewAllServices = { onViewAllServices(loadedSchool.id) },
+        onOpenReviews = { onOpenReviews(loadedSchool.id) },
+        onContactSchool = { onContactSchool(loadedSchool.id) }
+    )
+}
+
+// Screen: draws the school it receives and sends events through callbacks.
 @Composable
 fun SchoolDetailsScreen(
     school: School,
@@ -60,7 +98,7 @@ fun SchoolDetailsScreen(
                         shape = RoundedCornerShape(50),
                         border = BorderStroke(1.5.dp, TealPrimary)
                     ) {
-                        Text("Reviews", color = TealPrimary, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.details_reviews), color = TealPrimary, fontWeight = FontWeight.SemiBold)
                     }
                     Button(
                         onClick = onContactSchool,
@@ -70,7 +108,7 @@ fun SchoolDetailsScreen(
                         shape = RoundedCornerShape(50),
                         colors = ButtonDefaults.buttonColors(containerColor = TealPrimary)
                     ) {
-                        Text("Contact school", fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.details_contact_school), fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -109,7 +147,7 @@ fun SchoolDetailsScreen(
                             .align(Alignment.TopStart)
                             .background(Color.White.copy(alpha = 0.2f), CircleShape)
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back), tint = Color.White)
                     }
 
                     IconButton(
@@ -121,7 +159,9 @@ fun SchoolDetailsScreen(
                     ) {
                         Icon(
                             imageVector = if (school.isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                            contentDescription = "Favorite",
+                            contentDescription = stringResource(
+                                if (school.isFavorite) R.string.cd_remove_favorite else R.string.cd_add_favorite
+                            ),
                             tint = if (school.isFavorite) FavoriteRed else Color.White
                         )
                     }
@@ -167,16 +207,16 @@ fun SchoolDetailsScreen(
                             horizontalArrangement = Arrangement.SpaceEvenly,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            DetailStat(school.rating, "Rating")
+                            DetailStat(school.rating, stringResource(R.string.details_rating))
                             VerticalDivider(modifier = Modifier.height(32.dp), color = BorderSubtle)
-                            DetailStat("${school.reviewCount}", "Reviews")
+                            DetailStat("${school.reviewCount}", stringResource(R.string.details_reviews))
                             VerticalDivider(modifier = Modifier.height(32.dp), color = BorderSubtle)
-                            DetailStat(school.levels.joinToString("-") { it.removePrefix("Level ") }, "Levels")
+                            DetailStat(school.levels.joinToString("-") { it.removePrefix("Level ") }, stringResource(R.string.details_levels))
                         }
                     }
 
                     Spacer(modifier = Modifier.height(22.dp))
-                    Text("Accepted autism levels", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.details_accepted_levels), style = MaterialTheme.typography.titleMedium)
                     Row(modifier = Modifier.padding(top = 8.dp)) {
                         school.levels.forEach { LevelBadge(it, isSelected = true) }
                     }
@@ -188,7 +228,7 @@ fun SchoolDetailsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column {
-                            Text("Location", style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.details_location), style = MaterialTheme.typography.titleMedium)
                             Text(school.city, color = TextSecondary, fontSize = 14.sp)
                         }
                         TextButton(onClick = onViewOnMap) {
@@ -199,7 +239,7 @@ fun SchoolDetailsScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("View on map", color = TealPrimary, fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.details_view_on_map), color = TealPrimary, fontWeight = FontWeight.SemiBold)
                         }
                     }
 
@@ -209,9 +249,9 @@ fun SchoolDetailsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Services", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.details_services), style = MaterialTheme.typography.titleMedium)
                         TextButton(onClick = onViewAllServices) {
-                            Text("View all", color = TealPrimary, fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.details_view_all), color = TealPrimary, fontWeight = FontWeight.SemiBold)
                         }
                     }
 

@@ -15,22 +15,54 @@ import androidx.compose.material.icons.outlined.Chat
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.enarah.R
 import com.example.enarah.data.SampleData
 import com.example.enarah.data.School
 import com.example.enarah.navigation.ScreenRoutes
 import com.example.enarah.ui.components.EnarahBottomNavBar
+import com.example.enarah.ui.components.EnarahLoading
 import com.example.enarah.ui.components.EnarahTopBar
+import com.example.enarah.ui.components.schoolTitle
 import com.example.enarah.ui.theme.*
+import com.example.enarah.ui.viewmodel.AppViewModelProvider
+import com.example.enarah.ui.viewmodel.SchoolViewModel
 
+// Route: reads the school (by the schoolId in the route) from the ViewModel and passes it to the screen.
+@Composable
+fun ContactSchoolRoute(
+    onBack: () -> Unit,
+    onNavigate: (String) -> Unit,
+    viewModel: SchoolViewModel = viewModel(factory = AppViewModelProvider.Factory)
+) {
+    val school by viewModel.school.collectAsStateWithLifecycle()
+
+    val loadedSchool = school
+    if (loadedSchool == null) {
+        EnarahLoading()
+        return
+    }
+
+    ContactSchoolScreen(
+        school = loadedSchool,
+        onBack = onBack,
+        onNavigate = onNavigate
+    )
+}
+
+// Screen: draws the school it receives and sends events through callbacks.
 @Composable
 fun ContactSchoolScreen(
     school: School,
@@ -41,7 +73,7 @@ fun ContactSchoolScreen(
 
     Scaffold(
         containerColor = BackgroundLight,
-        topBar = { EnarahTopBar(title = "Contact School", onBack = onBack) },
+        topBar = { EnarahTopBar(title = stringResource(R.string.contact_title), onBack = onBack) },
         bottomBar = { EnarahBottomNavBar(currentRoute = ScreenRoutes.Home.route, onNavigate = onNavigate) }
     ) { padding ->
         Column(
@@ -51,44 +83,44 @@ fun ContactSchoolScreen(
                 .fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text("${school.name} Inclusive", style = MaterialTheme.typography.titleLarge, color = TealPrimary)
+            Text(schoolTitle(school.name, R.string.school_name_inclusive), style = MaterialTheme.typography.titleLarge, color = TealPrimary)
 
             // 1. اتصال هاتفي
             ContactChannelItem(
                 icon = Icons.Outlined.Call,
-                title = "Call School",
+                title = stringResource(R.string.contact_call),
                 subtitle = school.phone,
                 onClick = {
                     val cleanPhone = school.phone.filter { it.isDigit() || it == '+' }
                     val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$cleanPhone"))
-                    launchSafeIntent(context, intent, "Opening dialer...")
+                    launchSafeIntent(context, intent, context.getString(R.string.contact_dialer_error))
                 }
             )
 
             // 2. واتساب
             ContactChannelItem(
                 icon = Icons.Outlined.Chat,
-                title = "WhatsApp",
+                title = stringResource(R.string.contact_whatsapp),
                 subtitle = school.whatsapp,
                 onClick = {
                     val digitsOnly = school.whatsapp.filter { it.isDigit() }
                     val url = "https://wa.me/$digitsOnly"
                     val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-                    launchSafeIntent(context, intent, "WhatsApp is not installed on this device")
+                    launchSafeIntent(context, intent, context.getString(R.string.contact_whatsapp_error))
                 }
             )
 
             // 3. البريد الإلكتروني
             ContactChannelItem(
                 icon = Icons.Outlined.Email,
-                title = "Email",
+                title = stringResource(R.string.contact_email),
                 subtitle = school.email,
                 onClick = {
                     val intent = Intent(Intent.ACTION_SENDTO).apply {
                         data = Uri.parse("mailto:${school.email}")
-                        putExtra(Intent.EXTRA_SUBJECT, "Inquiry about ${school.name}")
+                        putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.contact_email_subject, school.name))
                     }
-                    launchSafeIntent(context, intent, "No email app found on this device")
+                    launchSafeIntent(context, intent, context.getString(R.string.contact_email_error))
                 }
             )
 
@@ -102,12 +134,12 @@ fun ContactSchoolScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Contact information", style = MaterialTheme.typography.titleMedium)
-                    ContactDetailRow("Phone", school.phone)
+                    Text(stringResource(R.string.contact_information), style = MaterialTheme.typography.titleMedium)
+                    ContactDetailRow(stringResource(R.string.contact_phone_label), school.phone)
                     HorizontalDivider(color = BorderSubtle)
-                    ContactDetailRow("WhatsApp", school.whatsapp)
+                    ContactDetailRow(stringResource(R.string.contact_whatsapp), school.whatsapp)
                     HorizontalDivider(color = BorderSubtle)
-                    ContactDetailRow("Email", school.email)
+                    ContactDetailRow(stringResource(R.string.contact_email), school.email)
                 }
             }
         }

@@ -11,19 +11,54 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.enarah.R
 import com.example.enarah.navigation.ScreenRoutes
 import com.example.enarah.ui.components.EnarahBottomNavBar
 import com.example.enarah.ui.components.EnarahPrimaryButton
 import com.example.enarah.ui.components.EnarahTopBar
+import com.example.enarah.ui.components.optionLabel
 import com.example.enarah.ui.theme.*
+import com.example.enarah.ui.viewmodel.ANY_OPTION
+import com.example.enarah.ui.viewmodel.SearchViewModel
 
+// Route: uses the shared SearchViewModel (same search text and filters as Filters and Search Results).
+@Composable
+fun SearchSchoolsRoute(
+    viewModel: SearchViewModel,
+    onBack: () -> Unit,
+    onEditFilters: () -> Unit,
+    onSearchSubmit: () -> Unit,
+    onNavigate: (String) -> Unit
+) {
+    val filters by viewModel.filters.collectAsStateWithLifecycle()
+
+    SearchSchoolsScreen(
+        query = filters.query,
+        selectedCity = filters.city,
+        selectedLevel = filters.level,
+        selectedType = filters.type,
+        onQueryChange = viewModel::onQueryChange,
+        onClearCity = viewModel::clearCity,
+        onClearLevel = viewModel::clearLevel,
+        onClearType = viewModel::clearType,
+        onBack = onBack,
+        onEditFilters = onEditFilters,
+        onSearchSubmit = onSearchSubmit,
+        onNavigate = onNavigate
+    )
+}
+
+// Screen: draws the search form from the data it receives and sends events through callbacks.
 @Composable
 fun SearchSchoolsScreen(
     query: String,
@@ -41,7 +76,7 @@ fun SearchSchoolsScreen(
 ) {
     Scaffold(
         containerColor = BackgroundLight,
-        topBar = { EnarahTopBar(title = "Search schools", onBack = onBack) },
+        topBar = { EnarahTopBar(title = stringResource(R.string.search_title), onBack = onBack) },
         bottomBar = { EnarahBottomNavBar(currentRoute = ScreenRoutes.SearchSchools.route, onNavigate = onNavigate) }
     ) { padding ->
         Column(
@@ -52,16 +87,16 @@ fun SearchSchoolsScreen(
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text("School name", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Text(stringResource(R.string.search_school_name_label), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 OutlinedTextField(
                     value = query,
                     onValueChange = onQueryChange,
-                    placeholder = { Text("Search by school name", color = TextSecondary) },
+                    placeholder = { Text(stringResource(R.string.search_placeholder), color = TextSecondary) },
                     leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = TealPrimary) },
                     trailingIcon = {
                         if (query.isNotEmpty()) {
                             IconButton(onClick = { onQueryChange("") }) {
-                                Icon(Icons.Default.Close, contentDescription = "Clear", tint = TextSecondary)
+                                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.cd_clear_search), tint = TextSecondary)
                             }
                         }
                     },
@@ -87,17 +122,22 @@ fun SearchSchoolsScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Selected filters", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                            Text(stringResource(R.string.search_selected_filters), fontWeight = FontWeight.Bold, fontSize = 15.sp)
                             TextButton(onClick = onEditFilters) {
-                                Text("Edit filters", color = TealPrimary, fontWeight = FontWeight.SemiBold)
+                                Text(stringResource(R.string.search_edit_filters), color = TealPrimary, fontWeight = FontWeight.SemiBold)
                             }
                         }
+                        val chips = listOf(
+                            Triple(stringResource(R.string.search_chip_city, optionLabel(selectedCity)), selectedCity != ANY_OPTION, onClearCity),
+                            Triple(
+                                if (selectedLevel == ANY_OPTION) stringResource(R.string.search_chip_level_any) else optionLabel(selectedLevel),
+                                selectedLevel != ANY_OPTION,
+                                onClearLevel
+                            ),
+                            Triple(stringResource(R.string.search_chip_type, optionLabel(selectedType)), selectedType != ANY_OPTION, onClearType)
+                        )
+                        val removeFilterDescription = stringResource(R.string.cd_remove_filter)
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            val chips = listOf(
-                                Triple("City: $selectedCity", selectedCity != "Any", onClearCity),
-                                Triple(if (selectedLevel == "Any") "Level: Any" else selectedLevel, selectedLevel != "Any", onClearLevel),
-                                Triple("Type: $selectedType", selectedType != "Any", onClearType)
-                            )
                             items(chips) { (label, canRemove, onRemove) ->
                                 Surface(
                                     shape = RoundedCornerShape(50),
@@ -115,7 +155,7 @@ fun SearchSchoolsScreen(
                                         )
                                         if (canRemove) {
                                             Spacer(modifier = Modifier.width(6.dp))
-                                            Icon(Icons.Default.Close, contentDescription = "Remove", tint = Color.White, modifier = Modifier.size(14.dp))
+                                            Icon(Icons.Default.Close, contentDescription = removeFilterDescription, tint = Color.White, modifier = Modifier.size(14.dp))
                                         }
                                     }
                                 }
@@ -126,7 +166,7 @@ fun SearchSchoolsScreen(
             }
 
             Box(modifier = Modifier.padding(bottom = 20.dp)) {
-                EnarahPrimaryButton(text = "Search Schools", onClick = onSearchSubmit)
+                EnarahPrimaryButton(text = stringResource(R.string.search_schools_button), onClick = onSearchSubmit)
             }
         }
     }
