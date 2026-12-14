@@ -1,5 +1,6 @@
 package com.example.enarah.data
 
+// Starting data. It is copied into the Room database the first time the app runs (EnarahRepository.seedIfEmpty).
 object SampleData {
     val schools = listOf(
         School(
@@ -17,6 +18,8 @@ object SampleData {
             phone = "050 000 0000",
             whatsapp = "+966 50 000 0000",
             email = "info@alnoor-school.example.com",
+            latitude = 26.4207,
+            longitude = 50.0888,
             isFavorite = true
         ),
         School(
@@ -34,6 +37,8 @@ object SampleData {
             phone = "050 111 2222",
             whatsapp = "+966 50 111 2222",
             email = "contact@alamal.example.com",
+            latitude = 26.4335,
+            longitude = 50.105,
             isFavorite = true
         ),
         School(
@@ -51,6 +56,8 @@ object SampleData {
             phone = "050 333 4444",
             whatsapp = "+966 50 333 4444",
             email = "hello@dammamacademy.example.com",
+            latitude = 26.398,
+            longitude = 50.072,
             isFavorite = true
         ),
         School(
@@ -68,6 +75,8 @@ object SampleData {
             phone = "050 555 6666",
             whatsapp = "+966 50 555 6666",
             email = "info@brightfuture.example.com",
+            latitude = 26.409,
+            longitude = 50.118,
             isFavorite = false
         )
     )

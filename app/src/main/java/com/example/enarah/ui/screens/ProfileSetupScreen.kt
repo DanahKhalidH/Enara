@@ -13,34 +13,66 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.enarah.R
+import com.example.enarah.data.UserProfile
 import com.example.enarah.ui.components.EnarahPrimaryButton
 import com.example.enarah.ui.components.EnarahTopBar
 import com.example.enarah.ui.theme.*
+import com.example.enarah.ui.viewmodel.AppViewModelProvider
+import com.example.enarah.ui.viewmodel.ProfileViewModel
 
+// Route: holds the ViewModel, collects its state and passes events to it.
+@Composable
+fun ProfileSetupRoute(
+    onBack: () -> Unit,
+    onProfileSaved: (UserProfile) -> Unit,
+    viewModel: ProfileViewModel = viewModel(factory = AppViewModelProvider.Factory)
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    ProfileSetupScreen(
+        name = uiState.name,
+        email = uiState.email,
+        city = uiState.city,
+        onNameChange = viewModel::onNameChange,
+        onEmailChange = viewModel::onEmailChange,
+        onCityChange = viewModel::onCityChange,
+        onBack = onBack,
+        onSaveProfile = {
+            val saved = viewModel.saveProfile()
+            onProfileSaved(UserProfile(name = saved.name, email = saved.email, city = saved.city))
+        }
+    )
+}
+
+// Screen: draws the form and sends every change through callbacks (no state inside).
 @Composable
 fun ProfileSetupScreen(
-    initialName: String,
-    initialCity: String,
+    name: String,
+    email: String,
+    city: String,
+    onNameChange: (String) -> Unit,
+    onEmailChange: (String) -> Unit,
+    onCityChange: (String) -> Unit,
     onBack: () -> Unit,
-    onSaveProfile: (String, String) -> Unit
+    onSaveProfile: () -> Unit
 ) {
-    var name by remember { mutableStateOf(initialName) }
-    var email by remember { mutableStateOf("") }
-    var city by remember { mutableStateOf(initialCity) }
-
     val isEmailValid = email.isBlank() || Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()
     val showEmailError = email.isNotEmpty() && !isEmailValid
     val suggestedEmail = remember(email) { suggestCorrectedEmail(email) }
 
     Scaffold(
         containerColor = BackgroundLight,
-        topBar = { EnarahTopBar(title = "My Profile", onBack = onBack) }
+        topBar = { EnarahTopBar(title = stringResource(R.string.profile_title), onBack = onBack) }
     ) { padding ->
         Column(
             modifier = Modifier
@@ -51,47 +83,45 @@ fun ProfileSetupScreen(
         ) {
             Column {
                 Text(
-                    text = "Tell us a little about you so we can personalize your search.",
+                    text = stringResource(R.string.profile_intro),
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary
                 )
                 Spacer(modifier = Modifier.height(22.dp))
 
-                Text("Name *", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Text(stringResource(R.string.profile_name_label), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 Spacer(modifier = Modifier.height(6.dp))
                 OutlinedTextField(
                     value = name,
-                    onValueChange = { name = it },
-                    placeholder = { Text("Name", color = TextSecondary) },
+                    onValueChange = onNameChange,
+                    placeholder = { Text(stringResource(R.string.profile_name_placeholder), color = TextSecondary) },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
                     singleLine = true
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
-                Text("Email", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Text(stringResource(R.string.profile_email_label), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 Spacer(modifier = Modifier.height(6.dp))
                 OutlinedTextField(
                     value = email,
-                    onValueChange = { input ->
-                        // حذف المسافات تلقائياً أثناء الكتابة
-                        email = input.replace(" ", "")
-                    },
-                    placeholder = { Text("name@example.com", color = TextSecondary) },
+                    // حذف المسافات تلقائياً أثناء الكتابة (inside ProfileViewModel.onEmailChange)
+                    onValueChange = onEmailChange,
+                    placeholder = { Text(stringResource(R.string.profile_email_placeholder), color = TextSecondary) },
                     isError = showEmailError,
                     trailingIcon = {
                         when {
                             showEmailError -> {
                                 Icon(
                                     imageVector = Icons.Outlined.ErrorOutline,
-                                    contentDescription = "Invalid email",
+                                    contentDescription = stringResource(R.string.cd_invalid_email),
                                     tint = MaterialTheme.colorScheme.error
                                 )
                             }
                             email.isNotEmpty() && isEmailValid && suggestedEmail == null -> {
                                 Icon(
                                     imageVector = Icons.Filled.CheckCircle,
-                                    contentDescription = "Valid email",
+                                    contentDescription = stringResource(R.string.cd_valid_email),
                                     tint = TealPrimary
                                 )
                             }
@@ -100,7 +130,7 @@ fun ProfileSetupScreen(
                     supportingText = {
                         if (showEmailError && suggestedEmail == null) {
                             Text(
-                                text = "Invalid email format (e.g. name@example.com)",
+                                text = stringResource(R.string.profile_email_error),
                                 color = MaterialTheme.colorScheme.error,
                                 fontSize = 12.sp
                             )
@@ -116,7 +146,7 @@ fun ProfileSetupScreen(
                 if (suggestedEmail != null && suggestedEmail != email) {
                     Spacer(modifier = Modifier.height(6.dp))
                     Surface(
-                        onClick = { email = suggestedEmail },
+                        onClick = { onEmailChange(suggestedEmail) },
                         shape = RoundedCornerShape(12.dp),
                         color = TealLightTint,
                         border = BorderStroke(1.dp, TealPrimary.copy(alpha = 0.3f)),
@@ -139,14 +169,14 @@ fun ProfileSetupScreen(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "Did you mean $suggestedEmail?",
+                                    text = stringResource(R.string.profile_email_suggestion, suggestedEmail),
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = TealDark
                                 )
                             }
                             Text(
-                                text = "Fix",
+                                text = stringResource(R.string.profile_email_fix),
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = TealPrimary
@@ -156,18 +186,18 @@ fun ProfileSetupScreen(
                 }
 
                 Spacer(modifier = Modifier.height(14.dp))
-                Text("Preferred city", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Text(stringResource(R.string.profile_city_label), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 Spacer(modifier = Modifier.height(6.dp))
                 OutlinedTextField(
                     value = city,
-                    onValueChange = { city = it },
-                    placeholder = { Text("Dammam", color = TextSecondary) },
+                    onValueChange = onCityChange,
+                    placeholder = { Text(stringResource(R.string.profile_city_placeholder), color = TextSecondary) },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
                     singleLine = true
                 )
                 Text(
-                    text = "You can change this anytime.",
+                    text = stringResource(R.string.profile_city_hint),
                     fontSize = 12.sp,
                     color = TextSecondary,
                     modifier = Modifier.padding(top = 6.dp)
@@ -176,12 +206,12 @@ fun ProfileSetupScreen(
 
             Column(modifier = Modifier.padding(bottom = 24.dp)) {
                 EnarahPrimaryButton(
-                    text = "Save Profile",
+                    text = stringResource(R.string.profile_save),
                     enabled = name.isNotBlank() && isEmailValid,
-                    onClick = { onSaveProfile(name.trim(), city.trim()) }
+                    onClick = onSaveProfile
                 )
                 Text(
-                    text = "* Name is required",
+                    text = stringResource(R.string.profile_name_required),
                     fontSize = 12.sp,
                     color = TextSecondary,
                     modifier = Modifier
@@ -252,6 +282,15 @@ private fun suggestCorrectedEmail(input: String): String? {
 @Composable
 private fun ProfileSetupScreenPreview() {
     EnarahTheme {
-        ProfileSetupScreen("", "", onBack = {}, onSaveProfile = { _, _ -> })
+        ProfileSetupScreen(
+            name = "",
+            email = "",
+            city = "",
+            onNameChange = {},
+            onEmailChange = {},
+            onCityChange = {},
+            onBack = {},
+            onSaveProfile = {}
+        )
     }
 }

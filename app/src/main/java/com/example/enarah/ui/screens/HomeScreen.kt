@@ -12,23 +12,55 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.SupportAgent
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.enarah.R
 import com.example.enarah.data.SampleData
 import com.example.enarah.data.School
 import com.example.enarah.navigation.ScreenRoutes
 import com.example.enarah.ui.components.*
 import com.example.enarah.ui.theme.*
+import com.example.enarah.ui.viewmodel.AppViewModelProvider
+import com.example.enarah.ui.viewmodel.HomeViewModel
 
+// Route: holds the ViewModel, collects its state and passes events to it.
+@Composable
+fun HomeRoute(
+    onNavigate: (String) -> Unit,
+    onEditProfile: () -> Unit,
+    onQuickLevelSelect: (String) -> Unit,
+    onOpenLevelsGuide: () -> Unit,
+    onOpenSchoolDetails: (String) -> Unit,
+    viewModel: HomeViewModel = viewModel(factory = AppViewModelProvider.Factory)
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    HomeScreen(
+        userName = uiState.userName,
+        schools = uiState.schools,
+        onNavigate = onNavigate,
+        onEditProfile = onEditProfile,
+        onQuickLevelSelect = onQuickLevelSelect,
+        onOpenLevelsGuide = onOpenLevelsGuide,
+        onOpenSchoolDetails = onOpenSchoolDetails,
+        onToggleFavorite = viewModel::toggleFavorite
+    )
+}
+
+// Screen: draws the UI from the data it receives and sends events through callbacks.
 @Composable
 fun HomeScreen(
     userName: String,
@@ -41,7 +73,8 @@ fun HomeScreen(
     onToggleFavorite: (String) -> Unit
 ) {
     val favoriteCount = schools.count { it.isFavorite }
-    val displayName = userName.ifBlank { "Parent" }.substringBefore(" ")
+    val defaultName = stringResource(R.string.home_default_name)
+    val displayName = userName.ifBlank { defaultName }.substringBefore(" ")
 
     Scaffold(
         containerColor = BackgroundLight,
@@ -66,12 +99,12 @@ fun HomeScreen(
                 ) {
                     Column {
                         Text(
-                            text = "Good morning • Tap to edit profile",
+                            text = stringResource(R.string.home_greeting_hint),
                             style = MaterialTheme.typography.bodyMedium,
                             color = TextSecondary
                         )
                         Text(
-                            text = "Hello, $displayName",
+                            text = stringResource(R.string.home_hello, displayName),
                             style = MaterialTheme.typography.headlineLarge,
                             color = TextPrimary
                         )
@@ -96,21 +129,21 @@ fun HomeScreen(
                     ) {
                         Icon(Icons.Outlined.Search, contentDescription = null, tint = TealPrimary)
                         Spacer(modifier = Modifier.width(12.dp))
-                        Text("Search school by name...", color = TextSecondary, fontSize = 15.sp)
+                        Text(stringResource(R.string.home_search_placeholder), color = TextSecondary, fontSize = 15.sp)
                     }
                 }
             }
 
             // البحث السريع بالمستوى + زر Search Schools
             item {
-                Text("Quick search by level", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                Text(stringResource(R.string.home_quick_search_title), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                 Spacer(modifier = Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    listOf("Level 1", "Level 2", "Level 3").forEach { level ->
+                    AUTISM_LEVEL_OPTIONS.forEach { level ->
                         FilterChip(
                             selected = false,
                             onClick = { onQuickLevelSelect(level) },
-                            label = { Text(level, fontWeight = FontWeight.Medium) },
+                            label = { Text(optionLabel(level), fontWeight = FontWeight.Medium) },
                             shape = RoundedCornerShape(50),
                             colors = FilterChipDefaults.filterChipColors(
                                 containerColor = SurfaceWhite,
@@ -121,29 +154,29 @@ fun HomeScreen(
                 }
                 Spacer(modifier = Modifier.height(14.dp))
                 EnarahPrimaryButton(
-                    text = "Search Schools",
+                    text = stringResource(R.string.search_schools_button),
                     onClick = { onNavigate(ScreenRoutes.SearchSchools.route) }
                 )
             }
 
-            // بطاقتي Levels guide و Support needs
+            // بطاقتي Levels guide و Favorites
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     QuickGuideCard(
-                        title = "Levels guide",
-                        subtitle = "Understand 1–3",
+                        title = stringResource(R.string.home_levels_guide_title),
+                        subtitle = stringResource(R.string.home_levels_guide_subtitle),
                         icon = Icons.Outlined.MenuBook,
                         onClick = onOpenLevelsGuide,
                         modifier = Modifier.weight(1f)
                     )
                     QuickGuideCard(
-                        title = "Support needs",
-                        subtitle = "Therapies & care",
-                        icon = Icons.Outlined.SupportAgent,
-                        onClick = onOpenLevelsGuide,
+                        title = stringResource(R.string.favorites_title),
+                        subtitle = stringResource(R.string.favorites_count, favoriteCount),
+                        icon = Icons.Outlined.FavoriteBorder,
+                        onClick = { onNavigate(ScreenRoutes.Favorites.route) },
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -156,9 +189,9 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Top rated schools", style = MaterialTheme.typography.titleLarge, color = TextPrimary)
+                    Text(stringResource(R.string.home_top_rated), style = MaterialTheme.typography.titleLarge, color = TextPrimary)
                     TextButton(onClick = { onNavigate(ScreenRoutes.SearchResults.route) }) {
-                        Text("See all", color = TealPrimary, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.home_see_all), color = TealPrimary, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -187,8 +220,8 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column {
-                            Text("Favorites", fontWeight = FontWeight.Bold, color = TealPrimary, fontSize = 16.sp)
-                            Text("$favoriteCount schools saved", fontSize = 13.sp, color = TextSecondary)
+                            Text(stringResource(R.string.favorites_title), fontWeight = FontWeight.Bold, color = TealPrimary, fontSize = 16.sp)
+                            Text(stringResource(R.string.favorites_count, favoriteCount), fontSize = 13.sp, color = TextSecondary)
                         }
                         Box(
                             modifier = Modifier

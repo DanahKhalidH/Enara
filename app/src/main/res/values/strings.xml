@@ -1,3 +1,168 @@
 <resources>
     <string name="app_name">Enarah</string>
+
+    <!-- Common -->
+    <string name="action_cancel">Cancel</string>
+    <string name="option_any">Any</string>
+    <string name="level_1">Level 1</string>
+    <string name="level_2">Level 2</string>
+    <string name="level_3">Level 3</string>
+    <string name="city_dammam">Dammam</string>
+    <string name="city_khobar">Khobar</string>
+    <string name="type_public">Public</string>
+    <string name="type_private">Private</string>
+    <string name="school_card_subtitle">%1$s • %2$s school</string>
+    <string name="school_location_subtitle">%1$s • %2$s • %3$s school</string>
+    <string name="school_name_school">%1$s School</string>
+    <string name="school_name_inclusive">%1$s Inclusive</string>
+    <string name="school_name_inclusive_school">%1$s Inclusive School</string>
+    <string name="search_schools_button">Search Schools</string>
+    <string name="maps_app_not_found">Maps app not found</string>
+
+    <!-- Content descriptions (accessibility / TalkBack) -->
+    <string name="cd_enarah_logo">Enarah logo</string>
+    <string name="cd_enarah_mini_logo">Enarah mini logo</string>
+    <string name="cd_back">Back</string>
+    <string name="cd_add_favorite">Add to favorites</string>
+    <string name="cd_remove_favorite">Remove from favorites</string>
+    <string name="cd_rating">Rating</string>
+    <string name="cd_clear_search">Clear search</string>
+    <string name="cd_remove_filter">Remove filter</string>
+    <string name="cd_invalid_email">Invalid email</string>
+    <string name="cd_valid_email">Valid email</string>
+    <plurals name="cd_stars">
+        <item quantity="one">%1$d star</item>
+        <item quantity="other">%1$d stars</item>
+    </plurals>
+
+    <!-- Bottom navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_search">Search</string>
+    <string name="nav_saved">Saved</string>
+    <string name="nav_map">Map</string>
+
+    <!-- Welcome -->
+    <string name="welcome_tagline">Find the right school\nfor your child, with\nconfidence.</string>
+    <string name="welcome_get_started">Get Started</string>
+    <string name="welcome_step">Step 1 of 2</string>
+
+    <!-- My Profile -->
+    <string name="profile_title">My Profile</string>
+    <string name="profile_intro">Tell us a little about you so we can personalize your search.</string>
+    <string name="profile_name_label">Name *</string>
+    <string name="profile_name_placeholder">Name</string>
+    <string name="profile_email_label">Email</string>
+    <string name="profile_email_placeholder">name@example.com</string>
+    <string name="profile_email_error">Invalid email format (e.g. name@example.com)</string>
+    <string name="profile_email_suggestion">Did you mean %1$s?</string>
+    <string name="profile_email_fix">Fix</string>
+    <string name="profile_city_label">Preferred city</string>
+    <string name="profile_city_placeholder">Dammam</string>
+    <string name="profile_city_hint">You can change this anytime.</string>
+    <string name="profile_save">Save Profile</string>
+    <string name="profile_name_required">* Name is required</string>
+
+    <!-- Home -->
+    <string name="home_default_name">Parent</string>
+    <string name="home_greeting_hint">Good morning • Tap to edit profile</string>
+    <string name="home_hello">Hello, %1$s</string>
+    <string name="home_search_placeholder">Search school by name...</string>
+    <string name="home_quick_search_title">Quick search by level</string>
+    <string name="home_levels_guide_title">Levels guide</string>
+    <string name="home_levels_guide_subtitle">Understand 1–3</string>
+    <string name="home_support_needs_title">Support needs</string>
+    <string name="home_support_needs_subtitle">Therapies &amp; care</string>
+    <string name="home_top_rated">Top rated schools</string>
+    <string name="home_see_all">See all</string>
+
+    <!-- Search Schools -->
+    <string name="search_title">Search schools</string>
+    <string name="search_school_name_label">School name</string>
+    <string name="search_placeholder">Search by school name</string>
+    <string name="search_selected_filters">Selected filters</string>
+    <string name="search_edit_filters">Edit filters</string>
+    <string name="search_chip_city">City: %1$s</string>
+    <string name="search_chip_level_any">Level: Any</string>
+    <string name="search_chip_type">Type: %1$s</string>
+
+    <!-- Filters -->
+    <string name="filters_title">Filters</string>
+    <string name="filters_city">City</string>
+    <string name="filters_autism_level">Autism level</string>
+    <string name="filters_school_type">School type</string>
+    <string name="filters_any_title">Any %1$s</string>
+    <string name="filters_hint">Tap a chip to select it. \"Any\" includes every option.</string>
+    <string name="filters_clear_all">Clear All</string>
+    <string name="filters_apply">Apply Filters</string>
+
+    <!-- Search Results / No Results -->
+    <string name="results_title">Search results</string>
+    <string name="results_count">%1$d schools found</string>
+    <string name="results_modify">Modify</string>
+    <string name="results_empty_title">No schools found</string>
+    <string name="results_empty_message">We couldn\'t find a school that matches these filters.\nTry another level or school type.</string>
+    <string name="results_modify_filters">Modify Filters</string>
+    <string name="results_clear_filters">Clear Filters</string>
+
+    <!-- Favorites -->
+    <string name="favorites_title">Favorites</string>
+    <string name="favorites_count">%1$d schools saved</string>
+    <string name="favorites_empty_title">No saved schools yet</string>
+    <string name="favorites_empty_message">Tap the heart icon on any school card to save it here for quick comparison.</string>
+    <string name="favorites_explore">Explore Schools</string>
+    <string name="favorites_remove_hint">Tap the heart to remove a school</string>
+
+    <!-- School Details -->
+    <string name="details_reviews">Reviews</string>
+    <string name="details_contact_school">Contact school</string>
+    <string name="details_rating">Rating</string>
+    <string name="details_levels">Levels</string>
+    <string name="details_accepted_levels">Accepted autism levels</string>
+    <string name="details_location">Location</string>
+    <string name="details_view_on_map">View on map</string>
+    <string name="details_services">Services</string>
+    <string name="details_view_all">View all</string>
+
+    <!-- Reviews -->
+    <string name="reviews_title">Reviews</string>
+    <string name="reviews_based_on">Based on %1$d parent reviews</string>
+    <string name="reviews_empty">No reviews yet. Be the first to write one.</string>
+    <string name="reviews_write">Write a Review</string>
+    <string name="reviews_comment_placeholder">Share your experience with %1$s...</string>
+    <string name="reviews_submit">Submit</string>
+    <string name="reviews_default_author">Parent</string>
+    <string name="reviews_stars_cd">%1$d out of 5 stars</string>
+    <string name="reviews_parent_of_level_child">Parent of a %1$s child</string>
+
+    <!-- Services & Specialists -->
+    <string name="services_title">Services &amp; Specialists</string>
+    <string name="services_available">Available services</string>
+    <string name="services_specialists">Specialists</string>
+
+    <!-- Contact School -->
+    <string name="contact_title">Contact School</string>
+    <string name="contact_call">Call School</string>
+    <string name="contact_whatsapp">WhatsApp</string>
+    <string name="contact_email">Email</string>
+    <string name="contact_phone_label">Phone</string>
+    <string name="contact_information">Contact information</string>
+    <string name="contact_email_subject">Inquiry about %1$s</string>
+    <string name="contact_dialer_error">No phone app found on this device</string>
+    <string name="contact_whatsapp_error">WhatsApp is not installed on this device</string>
+    <string name="contact_email_error">No email app found on this device</string>
+
+    <!-- Autism Level Guide -->
+    <string name="guide_title">Autism Level Guide</string>
+    <string name="guide_find_schools">Find schools for this level</string>
+
+    <!-- Maps -->
+    <string name="map_search_placeholder">Search location or school...</string>
+    <string name="map_no_results">No schools match your search.</string>
+    <string name="map_view_details">View details</string>
+    <string name="map_get_directions">Get directions</string>
+
+    <!-- School Location -->
+    <string name="location_title">School Location</string>
+    <string name="location_get_directions">Get Directions</string>
+    <string name="location_open_in_maps">Open in Maps</string>
 </resources>

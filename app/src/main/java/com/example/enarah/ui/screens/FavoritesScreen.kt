@@ -7,18 +7,51 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.enarah.R
 import com.example.enarah.data.SampleData
 import com.example.enarah.data.School
 import com.example.enarah.navigation.ScreenRoutes
 import com.example.enarah.ui.components.*
 import com.example.enarah.ui.theme.*
+import com.example.enarah.ui.viewmodel.AppViewModelProvider
+import com.example.enarah.ui.viewmodel.FavoritesViewModel
 
+// Route: holds the ViewModel, collects the saved schools from Room and passes events to it.
+@Composable
+fun FavoritesRoute(
+    onOpenSchoolDetails: (String) -> Unit,
+    onExploreSchools: () -> Unit,
+    onNavigate: (String) -> Unit,
+    viewModel: FavoritesViewModel = viewModel(factory = AppViewModelProvider.Factory)
+) {
+    val favoriteSchools by viewModel.favoriteSchools.collectAsStateWithLifecycle()
+
+    val loadedFavorites = favoriteSchools
+    if (loadedFavorites == null) {
+        EnarahLoading()
+        return
+    }
+
+    FavoritesScreen(
+        favoriteSchools = loadedFavorites,
+        onRemoveFavorite = viewModel::removeFavorite,
+        onOpenSchoolDetails = onOpenSchoolDetails,
+        onExploreSchools = onExploreSchools,
+        onNavigate = onNavigate
+    )
+}
+
+// Screen: draws the saved schools it receives and sends events through callbacks.
 @Composable
 fun FavoritesScreen(
     favoriteSchools: List<School>,
@@ -42,16 +75,16 @@ fun FavoritesScreen(
             ) {
                 EnarahMiniLogo(size = 64.dp)
                 Spacer(modifier = Modifier.height(16.dp))
-                Text("No saved schools yet", style = MaterialTheme.typography.headlineMedium, color = TextPrimary)
+                Text(stringResource(R.string.favorites_empty_title), style = MaterialTheme.typography.headlineMedium, color = TextPrimary)
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Tap the heart icon on any school card to save it here for quick comparison.",
+                    text = stringResource(R.string.favorites_empty_message),
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary,
                     textAlign = TextAlign.Center
                 )
                 Spacer(modifier = Modifier.height(24.dp))
-                EnarahPrimaryButton(text = "Explore Schools", onClick = onExploreSchools)
+                EnarahPrimaryButton(text = stringResource(R.string.favorites_explore), onClick = onExploreSchools)
             }
         } else {
             LazyColumn(
@@ -69,8 +102,8 @@ fun FavoritesScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column {
-                            Text("Favorites", style = MaterialTheme.typography.headlineLarge, color = TextPrimary)
-                            Text("${favoriteSchools.size} schools saved", style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
+                            Text(stringResource(R.string.favorites_title), style = MaterialTheme.typography.headlineLarge, color = TextPrimary)
+                            Text(stringResource(R.string.favorites_count, favoriteSchools.size), style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
                         }
                         EnarahMiniLogo(size = 44.dp)
                     }
@@ -86,7 +119,7 @@ fun FavoritesScreen(
 
                 item {
                     Text(
-                        text = "Tap the heart to remove a school",
+                        text = stringResource(R.string.favorites_remove_hint),
                         fontSize = 13.sp,
                         color = TextSecondary,
                         modifier = Modifier.padding(top = 8.dp)

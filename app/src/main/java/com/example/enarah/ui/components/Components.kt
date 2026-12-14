@@ -1,5 +1,6 @@
 package com.example.enarah.ui.components
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -23,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -37,7 +39,7 @@ import com.example.enarah.ui.theme.*
 fun EnarahConcentricLogo(modifier: Modifier = Modifier) {
     Image(
         painter = painterResource(id = R.drawable.enarah_logo),
-        contentDescription = "Enarah Logo",
+        contentDescription = stringResource(R.string.cd_enarah_logo),
         contentScale = ContentScale.Crop,
         modifier = modifier
             .size(210.dp)
@@ -59,7 +61,7 @@ fun EnarahMiniLogo(
     ) {
         Image(
             painter = painterResource(id = R.drawable.enarah_logo),
-            contentDescription = "Enarah Mini Logo",
+            contentDescription = stringResource(R.string.cd_enarah_mini_logo),
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
         )
@@ -98,7 +100,7 @@ fun EnarahTopBar(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.cd_back),
                             tint = TextPrimary,
                             modifier = Modifier.size(22.dp)
                         )
@@ -210,7 +212,7 @@ fun SchoolCard(
                     color = TextPrimary
                 )
                 Text(
-                    text = "${school.city} • ${school.type} school",
+                    text = stringResource(R.string.school_card_subtitle, school.city, school.type),
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary,
                     modifier = Modifier.padding(vertical = 3.dp)
@@ -232,7 +234,9 @@ fun SchoolCard(
                 ) {
                     Icon(
                         imageVector = if (school.isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                        contentDescription = "Favorite",
+                        contentDescription = stringResource(
+                            if (school.isFavorite) R.string.cd_remove_favorite else R.string.cd_add_favorite
+                        ),
                         tint = if (school.isFavorite) FavoriteRed else TextSecondary
                     )
                 }
@@ -240,7 +244,7 @@ fun SchoolCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Filled.Star,
-                        contentDescription = "Rating",
+                        contentDescription = stringResource(R.string.cd_rating),
                         tint = AmberAccent,
                         modifier = Modifier.size(16.dp)
                     )
@@ -267,12 +271,13 @@ fun EnarahBottomNavBar(
         tonalElevation = 8.dp
     ) {
         val items = listOf(
-            Triple(ScreenRoutes.Home.route, "Home", Pair(Icons.Filled.Home, Icons.Outlined.Home)),
-            Triple(ScreenRoutes.SearchSchools.route, "Search", Pair(Icons.Filled.Search, Icons.Outlined.Search)),
-            Triple(ScreenRoutes.Favorites.route, "Saved", Pair(Icons.Filled.Favorite, Icons.Outlined.FavoriteBorder)),
-            Triple(ScreenRoutes.Map.baseRoute, "Map", Pair(Icons.Filled.LocationOn, Icons.Outlined.LocationOn))
+            Triple(ScreenRoutes.Home.route, R.string.nav_home, Pair(Icons.Filled.Home, Icons.Outlined.Home)),
+            Triple(ScreenRoutes.SearchSchools.route, R.string.nav_search, Pair(Icons.Filled.Search, Icons.Outlined.Search)),
+            Triple(ScreenRoutes.Favorites.route, R.string.nav_saved, Pair(Icons.Filled.Favorite, Icons.Outlined.FavoriteBorder)),
+            Triple(ScreenRoutes.Map.baseRoute, R.string.nav_map, Pair(Icons.Filled.LocationOn, Icons.Outlined.LocationOn))
         )
-        items.forEach { (route, label, icons) ->
+        items.forEach { (route, labelRes, icons) ->
+            val label = stringResource(labelRes)
             val selected = currentRoute == route ||
                     (route == ScreenRoutes.Map.baseRoute && currentRoute.startsWith(ScreenRoutes.Map.baseRoute))
             NavigationBarItem(
@@ -303,4 +308,42 @@ fun EnarahBottomNavBar(
             )
         }
     }
+}
+
+// Shows "<name> School" (or another suffix), but does not repeat the word when the
+// name already ends with "School" or "Academy" (for example "Al-Amal School").
+@Composable
+fun schoolTitle(name: String, @StringRes suffixFormat: Int): String =
+    if (name.endsWith("School", ignoreCase = true) || name.endsWith("Academy", ignoreCase = true)) {
+        name
+    } else {
+        stringResource(suffixFormat, name)
+    }
+
+// Shown for a moment while the data is being read from the Room database.
+@Composable
+fun EnarahLoading(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
+        CircularProgressIndicator(color = TealPrimary)
+    }
+}
+
+// Filter values are kept in English inside the code and the database (for matching),
+// and their visible text comes from strings.xml.
+val AUTISM_LEVEL_OPTIONS = listOf("Level 1", "Level 2", "Level 3")
+
+@Composable
+fun optionLabel(option: String): String = when (option) {
+    "Any" -> stringResource(R.string.option_any)
+    "Level 1" -> stringResource(R.string.level_1)
+    "Level 2" -> stringResource(R.string.level_2)
+    "Level 3" -> stringResource(R.string.level_3)
+    "Dammam" -> stringResource(R.string.city_dammam)
+    "Khobar" -> stringResource(R.string.city_khobar)
+    "Public" -> stringResource(R.string.type_public)
+    "Private" -> stringResource(R.string.type_private)
+    else -> option
 }
